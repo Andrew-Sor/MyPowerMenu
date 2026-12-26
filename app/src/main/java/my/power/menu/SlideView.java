@@ -25,16 +25,14 @@ final class SlideView extends View {
 
     private static final float THRESHOLD = 0.95f;
 
-    private static final int[] TRACK_COLORS = {
-            0xFFA6CDE8, 0xFFB5D2A8, 0xFFE8D3A0, 0xFFF8D8B8, 0xFFF3DCD6, 0xFFEFE2DA};
-    private static final float[] TRACK_STOPS = {0f, 0.25f, 0.42f, 0.56f, 0.76f, 1f};
+    private static final int TRACK_ALPHA = 0xCC; // белый, слегка прозрачный
+    private static final int TRACK_ALPHA_END = 0x33;
 
     private final String text;
     private final Drawable icon;
     private final Listener listener;
 
     private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint gray = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint knob = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint label = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fallback = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -72,9 +70,6 @@ final class SlideView extends View {
 
     @Override
     protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-        track.setShader(new LinearGradient(0, 0, w, 0,
-                TRACK_COLORS, TRACK_STOPS, Shader.TileMode.CLAMP));
-
         float room = w - h - h * 0.45f;
         label.setTextSize(h * 0.26f);
         float width = label.measureText(text);
@@ -94,11 +89,9 @@ final class SlideView extends View {
 
         // дорожка начинается там, где сейчас кнопка
         rect.set(left, 0, w, h);
-        track.setAlpha(Math.round(235 * Math.max(0, 1 - progress * 2)));
+        track.setColor(0xFFFFFFFF);
+        track.setAlpha(Math.round(TRACK_ALPHA + (TRACK_ALPHA_END - TRACK_ALPHA) * progress));
         canvas.drawRoundRect(rect, h / 2, h / 2, track);
-        gray.setColor(0xFFFFFFFF);
-        gray.setAlpha(Math.round(Math.min(1, progress * 2) * (110 - 60 * progress)));
-        canvas.drawRoundRect(rect, h / 2, h / 2, gray);
 
         float textAlpha = Math.max(0, 1 - progress * 5);
         if (textAlpha > 0) {
