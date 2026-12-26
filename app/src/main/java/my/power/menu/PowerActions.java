@@ -37,7 +37,7 @@ final class PowerActions {
     }
 
     void reboot() {
-        XposedHelpers.callMethod(manager, "reboot", false);
+        XposedHelpers.callMethod(manager, "reboot");
     }
 
     // системный reboot(true) на этой прошивке не срабатывает, поэтому делаем через root
