@@ -37,7 +37,7 @@ final class PowerActions {
     }
 
     void reboot() {
-        XposedHelpers.callMethod(manager, "reboot");
+        reboot(null, "svc power reboot");
     }
 
     // системный reboot(true) на этой прошивке не срабатывает, поэтому делаем через root
@@ -47,13 +47,20 @@ final class PowerActions {
     }
 
     void recovery() {
-        try {
-            context.getSystemService(PowerManager.class).reboot("recovery");
-        } catch (Throwable t) {
-            // у SystemUI может не быть права RECOVERY, тогда через root
-            XposedBridge.log("MyPowerMenu: PowerManager refused recovery, trying su: " + t);
-            runAsRoot("svc power reboot recovery");
-        }
+        reboot("recovery", "svc power reboot recovery");
+    }
+
+    /** Напрямую через PowerManager; если у SystemUI нет права, то через root. */
+    private void reboot(String reason, String rootCommand) {
+        // в отдельном потоке: при успехе вызов не возвращается
+        new Thread(() -> {
+            try {
+                context.getSystemService(PowerManager.class).reboot(reason);
+            } catch (Throwable t) {
+                XposedBridge.log("MyPowerMenu: PowerManager reboot failed, trying su: " + t);
+                runAsRoot(rootCommand);
+            }
+        }).start();
     }
 
     private void runAsRoot(String command) {
