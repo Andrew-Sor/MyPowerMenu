@@ -40,9 +40,10 @@ final class PowerActions {
         XposedHelpers.callMethod(manager, "reboot", false);
     }
 
-    /** Система сама покажет окно подтверждения. */
+    // системный reboot(true) на этой прошивке не срабатывает, поэтому делаем через root
+    // то же, что делает Android: ставим флаг safe mode и перезагружаемся
     void safeMode() {
-        XposedHelpers.callMethod(manager, "reboot", true);
+        runAsRoot("setprop persist.sys.safemode 1 && svc power reboot");
     }
 
     void recovery() {
@@ -51,20 +52,22 @@ final class PowerActions {
         } catch (Throwable t) {
             // у SystemUI может не быть права RECOVERY, тогда через root
             XposedBridge.log("MyPowerMenu: PowerManager refused recovery, trying su: " + t);
-            new Thread(this::recoveryWithRoot).start();
+            runAsRoot("svc power reboot recovery");
         }
     }
 
-    private void recoveryWithRoot() {
-        try {
-            int code = new ProcessBuilder("su", "-c", "svc power reboot recovery")
-                    .start().waitFor();
-            if (code != 0) throw new IllegalStateException("su exit code " + code);
-        } catch (Throwable t) {
-            XposedBridge.log(t);
-            handler.post(() -> Toast.makeText(context,
-                    "Нет root-доступа для SystemUI", Toast.LENGTH_LONG).show());
-        }
+    private void runAsRoot(String command) {
+        new Thread(() -> {
+            try {
+                int code = new ProcessBuilder("su", "-c", command).start().waitFor();
+                if (code != 0) throw new IllegalStateException("su exit code " + code);
+            } catch (Throwable t) {
+                XposedBridge.log("MyPowerMenu: root command failed: " + command);
+                XposedBridge.log(t);
+                handler.post(() -> Toast.makeText(context,
+                        "Нет root-доступа для SystemUI", Toast.LENGTH_LONG).show());
+            }
+        }).start();
     }
 
     void restartSystemUi() {
