@@ -25,7 +25,7 @@ final class PowerMenuDialog extends Dialog implements PowerMenuView.Host {
 
     // скрытый тип окна TYPE_VOLUME_OVERLAY, у SystemUI есть на него права
     private static final int WINDOW_TYPE = 2020;
-    private static final int BLUR_RADIUS_DP = 40;
+    private static final int BLUR_RADIUS_DP = 20;
     private static final int ANIMATION_MS = 220;
 
     private final PowerActions actions;
