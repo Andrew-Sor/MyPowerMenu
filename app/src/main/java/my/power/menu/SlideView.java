@@ -25,7 +25,7 @@ final class SlideView extends View {
 
     private static final float THRESHOLD = 0.95f;
 
-    private static final int TRACK_ALPHA = 0xCC; // белый, слегка прозрачный
+    private static final int TRACK_ALPHA = 0x33; // белый, слегка прозрачный
     private static final int TRACK_ALPHA_END = 0x33;
 
     private final String text;
