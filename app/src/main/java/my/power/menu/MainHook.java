@@ -11,7 +11,7 @@ import de.robv.android.xposed.callbacks.XC_LoadPackage.LoadPackageParam;
 
 public class MainHook implements IXposedHookLoadPackage {
 
-    private static final String TAG = "IOSPowerMenu: ";
+    private static final String TAG = "MyPowerMenu: ";
     private static final String SYSTEMUI = "com.android.systemui";
 
     private PowerMenuDialog dialog;
@@ -29,7 +29,7 @@ public class MainHook implements IXposedHookLoadPackage {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
                     try {
-                        show(new PowerActions(param.args[0]));
+                        show(param.args[0]);
                         param.setResult(null); // штатное меню не открываем
                     } catch (Throwable t) {
                         // при любой ошибке откроется обычное меню
@@ -45,12 +45,13 @@ public class MainHook implements IXposedHookLoadPackage {
         }
     }
 
-    private void show(PowerActions actions) {
+    private void show(Object manager) {
         if (dialog != null && dialog.isShowing()) {
             dialog.dismiss();
             return;
         }
         Context context = AndroidAppHelper.currentApplication();
+        PowerActions actions = new PowerActions(context, manager);
         dialog = new PowerMenuDialog(context, actions);
         dialog.show();
         actions.onShown();

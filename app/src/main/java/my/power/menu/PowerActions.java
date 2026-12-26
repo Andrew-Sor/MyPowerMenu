@@ -1,13 +1,24 @@
 package my.power.menu;
 
+import android.content.Context;
+import android.os.PowerManager;
+import android.os.Process;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.Toast;
+
+import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
 
-/** Обёртка над системным GlobalActionsManager. */
+/** Все действия меню. */
 final class PowerActions {
 
-    private final Object manager;
+    private final Context context;
+    private final Object manager; // системный GlobalActionsManager
+    private final Handler handler = new Handler(Looper.getMainLooper());
 
-    PowerActions(Object manager) {
+    PowerActions(Context context, Object manager) {
+        this.context = context;
         this.manager = manager;
     }
 
@@ -26,6 +37,39 @@ final class PowerActions {
     }
 
     void reboot() {
-        XposedHelpers.callMethod(manager, "reboot", false); // false = не в safe mode
+        XposedHelpers.callMethod(manager, "reboot", false);
+    }
+
+    /** Система сама покажет окно подтверждения. */
+    void safeMode() {
+        XposedHelpers.callMethod(manager, "reboot", true);
+    }
+
+    void recovery() {
+        try {
+            context.getSystemService(PowerManager.class).reboot("recovery");
+        } catch (Throwable t) {
+            // у SystemUI может не быть права RECOVERY, тогда через root
+            XposedBridge.log("MyPowerMenu: PowerManager refused recovery, trying su: " + t);
+            new Thread(this::recoveryWithRoot).start();
+        }
+    }
+
+    private void recoveryWithRoot() {
+        try {
+            int code = new ProcessBuilder("su", "-c", "svc power reboot recovery")
+                    .start().waitFor();
+            if (code != 0) throw new IllegalStateException("su exit code " + code);
+        } catch (Throwable t) {
+            XposedBridge.log(t);
+            handler.post(() -> Toast.makeText(context,
+                    "Нет root-доступа для SystemUI", Toast.LENGTH_LONG).show());
+        }
+    }
+
+    void restartSystemUi() {
+        onHidden();
+        // небольшая пауза, чтобы система успела получить onHidden
+        handler.postDelayed(() -> Process.killProcess(Process.myPid()), 150);
     }
 }
